@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>Tetris Mobile</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+	<div id="game-container">
+		<div id="score-board">
+			<div id="score-text">
+				Poziom: <span id="level">1</span> &nbsp;|&nbsp;
+				Wynik: <span id="score">0</span>
+			</div>
+			<div id="next-piece-preview">
+				<span>NEXT</span>
+				<canvas id="next-piece-canvas"></canvas>
+			</div>
+		</div>
+		<canvas id="tetris-canvas"></canvas>
+
+		<!-- Strefy dotykowe -->
+		<div id="zone-top-rotate" class="touch-zone">
+			<div class="icon">⟲</div>
+		</div>
+		<div id="zone-left" class="touch-zone">
+			<div class="icon">⬅️</div>
+		</div>
+		<div id="zone-right" class="touch-zone">
+			<div class="icon">➡️</div>
+		</div>
+		<div id="zone-bottom" class="touch-zone">
+			<div class="icon">⬇️</div>
+		</div>
+
+		<div id="start-screen" class="overlay">
+			<div class="ciemniejsze_tlo_pod_napisami">
+				<h1>TETRIS</h1>
+				<p id="splash-hint" class="splash-pulse">Dotknij ekranu aby kontynuować</p>
+				<div id="main-menu" class="hidden">
+					<button id="start-btn">START</button>
+					<div id="leaderboard-container">
+						<h3>Najlepsze Wyniki</h3>
+						<ul id="leaderboard-list">
+							<li>Ładowanie...</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="game-over-screen" class="overlay hidden">
+			<div class="ciemniejsze_tlo_pod_napisami">
+				<h1>KONIEC GRY</h1>
+				<p>Twój wynik: <span id="final-score">0</span></p>
+				<div id="save-score-section">
+					<input type="text" id="player-name" placeholder="Pseudonim (max 12)" maxlength="12"
+						autocomplete="off">
+					<button id="save-btn" class="small-btn">ZAPISZ WYNIK</button>
+				</div>
+				<button id="restart-btn" class="secondary-btn">ZAGRAJ PONOWNIE</button>
+			</div>
+		</div>
+	</div>
+
+	<script src="audio.js"></script>
+	<script src="game.js"></script>
+</body>
+
+</html>

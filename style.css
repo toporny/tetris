@@ -1,0 +1,352 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    touch-action: none;
+    /* Zapobiega domyślnym akcjom dotykowym przeglądarki (np. scrollowanie) */
+}
+
+body {
+    background-color: #111;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    /* Nowoczesne przeglądarki mobilne - wyklucza pasek adresu */
+    overflow: hidden;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 500px;
+    background-color: #222;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+}
+
+#score-board {
+    font-size: 20px;
+    font-weight: bold;
+    padding: 6px 10px 0px 12px;
+    width: 100%;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.6);
+    position: absolute;
+    top: 0;
+    color: #0ff;
+    text-shadow: 0 0 5px #0ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+#score-text {
+    flex: 1;
+    white-space: nowrap;
+}
+
+#next-piece-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding-right: 4px;
+}
+
+#next-piece-preview span {
+    font-size: 9px;
+    color: rgba(0, 255, 255, 0.6);
+    letter-spacing: 1px;
+    text-shadow: none;
+}
+
+#next-piece-canvas {
+    display: block;
+    image-rendering: pixelated;
+}
+
+
+#tetris-canvas {
+    background-color: #000;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+    margin-top: 50px;
+    display: block;
+    /* Canvas wyrównuje się wg lewego brzegu kontenera (tak jak plansze Tetrisa) */
+    align-self: center;
+}
+
+/* Strefy dotykowe nałożone na grę */
+.touch-zone {
+    position: absolute;
+    z-index: 5;
+    /* background: rgba(255, 255, 255, 0.05); /* Dla testów można odkomentować */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+}
+
+.icon {
+    font-size: 40px;
+    color: rgba(255, 255, 255, 0.1);
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
+    pointer-events: none;
+    /* Żeby nie przeszkadzało w klikaniu */
+}
+
+.touch-zone:active .icon {
+    transform: scale(0.8);
+    color: rgba(0, 255, 255, 0.6);
+}
+
+/* Górna strefa - Obrót */
+#zone-top-rotate {
+    bottom: calc(27%);
+    left: 35%;
+    width: 30%;
+    height: calc(50px + 63%);
+    border: 1px solid magenta;
+    /* dla celów developerskich */
+}
+
+/* Lewa - Ruch w lewo */
+#zone-left {
+    bottom: 28%;
+    left: 0;
+    width: 23%;
+    height: 68%;
+    border: 1px solid green;
+    /* dla celów developerskich */
+}
+
+/* Prawa - Ruch w prawo */
+#zone-right {
+    bottom: 28%;
+    right: 0;
+    width: 23%;
+    height: 68%;
+    border: 1px solid yellow;
+    /* dla celów developerskich */
+}
+
+/* Dolna przestrzeń - Przyspieszenie (drop) */
+#zone-bottom {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(29% - 50px);
+    border: 1px solid red;
+    /* dla celów developerskich */
+}
+
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('img/colorful-3d-cubes-arranged-in-a-rainbow-gradient-pattern-photo.jpg');
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+}
+
+.ciemniejsze_tlo_pod_napisami {
+    background: rgba(0, 0, 0, 0.85);
+    padding: 40px 20px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(10px);
+    width: 90%;
+    max-width: 450px;
+    box-shadow: 0 0 30px rgba(0, 255, 255, 0.1);
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Pulsujący napis na ekranie splash */
+.splash-pulse {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.3;
+    }
+}
+
+/* Po ujawnieniu menu, animacja wejścia */
+#main-menu {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.overlay h1 {
+    font-size: 56px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-shadow: 0 0 0px #0ff, 0 0 8px #0ff, 0 0 30px #0ff;
+    letter-spacing: 5px;
+}
+
+.overlay p {
+    font-size: 20px;
+    margin-bottom: 40px;
+    color: #ccc;
+}
+
+button {
+    padding: 15px 40px;
+    font-size: 24px;
+    background-color: transparent;
+    color: #0ff;
+    border: 2px solid #0ff;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.5), inset 0 0 15px rgba(0, 255, 255, 0.5);
+    transition: all 0.2s ease-in-out;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+button:hover {
+    background-color: #0ff;
+    color: #000;
+    box-shadow: 0 0 30px #0ff;
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+/* Leaderboard & Forms */
+#leaderboard-container {
+    margin-top: 40px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 15px 25px;
+    border-radius: 15px;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    width: 80%;
+    max-width: 300px;
+}
+
+#leaderboard-container h3 {
+    color: #0ff;
+    margin-bottom: 10px;
+    text-align: center;
+    font-size: 20px;
+    text-shadow: 0 0 5px #0ff;
+}
+
+#leaderboard-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 16px;
+    color: #ddd;
+}
+
+#leaderboard-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+#leaderboard-list li:last-child {
+    border-bottom: none;
+}
+
+.score-name {
+    font-weight: bold;
+    color: #fff;
+}
+
+.score-val {
+    color: #0ff;
+}
+
+#save-score-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 30px;
+    align-items: center;
+}
+
+#player-name {
+    padding: 10px 15px;
+    font-size: 18px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid #0ff;
+    color: #fff;
+    border-radius: 25px;
+    outline: none;
+    text-align: center;
+    width: 250px;
+}
+
+#player-name:focus {
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+}
+
+.small-btn {
+    padding: 10px 25px;
+    font-size: 16px;
+}
+
+.secondary-btn {
+    border-color: #f0f;
+    color: #f0f;
+    box-shadow: 0 0 15px rgba(255, 0, 255, 0.5), inset 0 0 15px rgba(255, 0, 255, 0.5);
+}
+
+.secondary-btn:hover {
+    background-color: #f0f;
+    color: #000;
+    box-shadow: 0 0 30px #f0f;
+}
