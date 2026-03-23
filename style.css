@@ -84,69 +84,7 @@ body {
     align-self: center;
 }
 
-/* Strefy dotykowe nałożone na grę */
-.touch-zone {
-    position: absolute;
-    z-index: 5;
-    /* background: rgba(255, 255, 255, 0.05); /* Dla testów można odkomentować */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    user-select: none;
-}
 
-.icon {
-    font-size: 40px;
-    color: rgba(255, 255, 255, 0.1);
-    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
-    pointer-events: none;
-    /* Żeby nie przeszkadzało w klikaniu */
-}
-
-.touch-zone:active .icon {
-    transform: scale(0.8);
-    color: rgba(0, 255, 255, 0.6);
-}
-
-/* Górna strefa - Obrót */
-#zone-top-rotate {
-    bottom: calc(27%);
-    left: 35%;
-    width: 30%;
-    height: calc(50px + 63%);
-    border: 1px solid magenta;
-    /* dla celów developerskich */
-}
-
-/* Lewa - Ruch w lewo */
-#zone-left {
-    bottom: 28%;
-    left: 0;
-    width: 23%;
-    height: 68%;
-    border: 1px solid green;
-    /* dla celów developerskich */
-}
-
-/* Prawa - Ruch w prawo */
-#zone-right {
-    bottom: 28%;
-    right: 0;
-    width: 23%;
-    height: 68%;
-    border: 1px solid yellow;
-    /* dla celów developerskich */
-}
-
-/* Dolna przestrzeń - Przyspieszenie (drop) */
-#zone-bottom {
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: calc(29% - 50px);
-    border: 1px solid red;
-    /* dla celów developerskich */
-}
 
 .overlay {
     position: absolute;

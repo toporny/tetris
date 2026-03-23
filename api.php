@@ -37,7 +37,7 @@ if ($method === 'GET') {
         }
         
         if (empty($name)) {
-            $name = "Anonim";
+            $name = "Anonymous";
         }
 
         $currentScores = json_decode(file_get_contents($scoresFile), true);

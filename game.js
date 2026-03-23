@@ -77,7 +77,14 @@ let nextPieceMatrix = [];
 let dropCounter = 0;
 let dropInterval = 1000;
 let lastTime = 0;
-let fastDrop = false;
+let fastDrop = false; // Połączony stan (klawiatura + dotyk)
+let isKeyboardFastDrop = false;
+let isTouchFastDrop = false;
+let lastTouchX = 0;
+let lastTouchY = 0;
+let lastTouchYForDrop = 0; // Próg dla ręcznego opuszczania klocka
+let lastTouchMoveTime = 0;
+let lastTapTime = 0;
 
 let moveDir = 0; // -1 dla lewo, 1 dla prawo, 0 brak ruchu
 let moveCounter = 0;
@@ -325,6 +332,14 @@ function checkLines() {
         let linesCount = clearingRows.length;
         AudioManager.playClear(linesCount);
 
+        // Telefon wibruje zależnie od liczby zbitych linii
+        if (navigator.vibrate) {
+            if (linesCount === 1) navigator.vibrate(50);
+            else if (linesCount === 2) navigator.vibrate([100, 50, 100]);
+            else if (linesCount === 3) navigator.vibrate([200, 50, 200]);
+            else if (linesCount >= 4) navigator.vibrate([300, 50, 300, 50, 300]);
+        }
+
         shakeTime = 0.5; // 0.5s shake time
         if (linesCount === 1) shakeMagnitude = 2;       // minimalny
         else if (linesCount === 2) shakeMagnitude = 6;  // delikatny
@@ -364,7 +379,7 @@ function finishClearLines() {
     level = Math.floor(score / 500) + 1;
     levelElement.innerText = level;
 
-    dropInterval = Math.max(100, 1000 - ((level - 1) * 100));
+    dropInterval = Math.max(150, 1000 - ((level - 1) * 80));
 
     // Aktualizuj muzykę w tle w zależności od obecnego poziomu 
     AudioManager.playLevelMusic(level);
@@ -433,6 +448,13 @@ function update(time = 0) {
         animationId = requestAnimationFrame(update);
         return;
     }
+
+    // Sprawdź czy ruch dotykowy wygasł (brak touchmove przez >80ms)
+    if (performance.now() - lastTouchMoveTime > 80) {
+        isTouchFastDrop = false;
+    }
+
+    fastDrop = isKeyboardFastDrop || isTouchFastDrop;
 
     const d = fastDrop ? dropInterval / 20 : dropInterval;
 
@@ -507,11 +529,11 @@ restartBtn.addEventListener('click', () => {
 // Zapis wyników do bazy
 saveBtn.addEventListener('click', () => {
     let name = playerNameInput.value.trim();
-    if (!name) name = "Anonim";
+    if (!name) name = "Anonymous";
 
     // Zapisz czasowo przycisk by nie spamować API
     saveBtn.disabled = true;
-    saveBtn.innerText = "ZAPISYWANIE...";
+    saveBtn.innerText = "SAVING...";
 
     fetch('api.php', {
         method: 'POST',
@@ -527,12 +549,12 @@ saveBtn.addEventListener('click', () => {
             }
         })
         .catch(error => {
-            console.error("Błąd zapisu:", error);
-            alert("Błąd połączenia z serwerem!");
+            console.error("Save error:", error);
+            alert("Connection error!");
         })
         .finally(() => {
             saveBtn.disabled = false;
-            saveBtn.innerText = "ZAPISZ WYNIK";
+            saveBtn.innerText = "SAVE SCORE";
         });
 });
 
@@ -540,13 +562,13 @@ saveBtn.addEventListener('click', () => {
 function renderLeaderboard(scoresData) {
     leaderboardList.innerHTML = '';
     if (scoresData.length === 0) {
-        leaderboardList.innerHTML = '<li>Brak wyników. Zagraj jako pierwszy!</li>';
+        leaderboardList.innerHTML = '<li>No scores yet. Be the first!</li>';
         return;
     }
 
     scoresData.forEach(entry => {
         const li = document.createElement('li');
-        li.innerHTML = `<span class="score-name">${entry.name}</span> <span class="score-val">${entry.score} pkt</span>`;
+        li.innerHTML = `<span class="score-name">${entry.name}</span> <span class="score-val">${entry.score} pts</span>`;
         leaderboardList.appendChild(li);
     });
 }
@@ -556,8 +578,8 @@ function fetchLeaderboard() {
         .then(response => response.json())
         .then(data => renderLeaderboard(data))
         .catch(error => {
-            console.error("Błąd ładowania tablicy:", error);
-            leaderboardList.innerHTML = '<li>Błąd serwera.</li>';
+            console.error("Leaderboard load error:", error);
+            leaderboardList.innerHTML = '<li>Server error.</li>';
         });
 }
 
@@ -568,15 +590,24 @@ fetchLeaderboard();
 const splashHint = document.getElementById('splash-hint');
 const mainMenu = document.getElementById('main-menu');
 
-function revealMenu() {
-    AudioManager.init();
-    AudioManager.playStartScreenMusic();
-    splashHint.classList.add('hidden');
-    mainMenu.classList.remove('hidden');
-    startScreen.removeEventListener('click', revealMenu);
+function handleStartScreenClick(e) {
+    // Jeśli menu jest jeszcze ukryte, pokonujemy pierwszy ekran (splash)
+    if (mainMenu.classList.contains('hidden')) {
+        AudioManager.init();
+        AudioManager.playStartScreenMusic();
+        splashHint.classList.add('hidden');
+        mainMenu.classList.remove('hidden');
+    } else {
+        // Jeśli menu jest już widoczne, każdy klik w tło (lub divy nad nim) startuje grę
+        // Ale ignorujemy kliknięcia, które mogłyby być w przyszłości w inne interaktywne elementy (jeśli by doszły)
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+            startGame();
+        }
+    }
 }
 
-startScreen.addEventListener('click', revealMenu);
+startScreen.addEventListener('click', handleStartScreenClick);
+
 
 // Klawiatura
 document.addEventListener('keydown', event => {
@@ -606,7 +637,7 @@ document.addEventListener('keydown', event => {
         moveCounter = 0;
         isFirstMoveDelay = true;
     } else if (event.key === 'ArrowDown') {
-        fastDrop = true;
+        isKeyboardFastDrop = true;
     }
 
     switch (event.key) {
@@ -617,7 +648,7 @@ document.addEventListener('keydown', event => {
 
 document.addEventListener('keyup', event => {
     if (event.key === 'ArrowDown') {
-        fastDrop = false;
+        isKeyboardFastDrop = false;
     }
     if ((event.key === 'ArrowLeft' && moveDir === -1) ||
         (event.key === 'ArrowRight' && moveDir === 1)) {
@@ -625,79 +656,82 @@ document.addEventListener('keyup', event => {
     }
 });
 
-// Sterowanie DOTYKOWE 
-function setupTouchZone(id, actionOnDown, actionOnUp) {
-    const el = document.getElementById(id);
+// Sterowanie DOTYKOWE (Gesty)
+const gameContainer = document.getElementById('game-container');
 
-    // Mysz (działa czasem jako dotyk w emulacjach itp)
-    el.addEventListener('mousedown', (e) => {
-        if (e.target === el || el.contains(e.target)) {
-            e.preventDefault();
-            if (actionOnDown) actionOnDown();
+gameContainer.addEventListener('touchstart', (e) => {
+    // Jeśli ekran startowy jest widoczny, nie blokujemy zdarzeń (żeby kliknięcie/tapnięcie mogło zadziałać)
+    if (!startScreen.classList.contains('hidden')) return;
+
+    if (isGameOver) return;
+    
+    // Zapobiegaj domyślnym akcjom (np. scrollowaniu)
+    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+    }
+
+    const touch = e.touches[0];
+    lastTouchX = touch.clientX;
+    lastTouchY = touch.clientY;
+    lastTouchYForDrop = touch.clientY;
+
+    // Detekcja podwójnego tapnięcia dla obrotu
+    const currentTime = new Date().getTime();
+    const tapLength = currentTime - lastTapTime;
+    if (tapLength < 300 && tapLength > 0) {
+        if (gameState === 'PLAYING') {
+            playerRotate(1);
         }
-    });
+    }
+    lastTapTime = currentTime;
+}, { passive: false });
 
-    window.addEventListener('mouseup', () => {
-        if (actionOnUp) actionOnUp();
-    });
+gameContainer.addEventListener('touchmove', (e) => {
+    if (isGameOver || gameState !== 'PLAYING') return;
+    
+    e.preventDefault();
 
-    // Prawdziwe telefony
-    el.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (actionOnDown) actionOnDown();
-    }, { passive: false });
+    const touch = e.touches[0];
+    const currentX = touch.clientX;
+    const currentY = touch.clientY;
+    const dx = currentX - lastTouchX;
+    
+    // Oblicz dy względem ostatniej pozycji (nie startowej) dla płynnej detekcji ruchu
+    const dy = currentY - lastTouchY;
+    lastTouchY = currentY;
+    lastTouchMoveTime = performance.now();
 
-    window.addEventListener('touchend', () => {
-        if (actionOnUp) actionOnUp();
-    });
-}
+    // Przesuń klocek poziomo (X)
+    const thresholdX = BLOCK_SIZE * 0.8;
+    if (Math.abs(dx) >= thresholdX) {
+        const moves = Math.floor(Math.abs(dx) / thresholdX);
+        const dir = Math.sign(dx);
+        for (let i = 0; i < moves; i++) {
+            playerMove(dir);
+        }
+        lastTouchX += dir * moves * thresholdX;
+    }
 
-// DAS (Delayed Auto Shift) - ustawienia dla trzymania palca
-const DAS_DELAY = 170;  // ms przed włączeniem auto-repeatownia
-const DAS_REPEAT = 80;  // ms między kolejnymi przesunięciami
-let moveRepeatTimeout = null;
-let moveRepeatInterval = null;
+    // Swobodny swipe down dla opuszczania (proporcjonalny do ruchu palca)
+    const dyForDrop = currentY - lastTouchYForDrop;
+    const thresholdY = BLOCK_SIZE; // Jeden krok opadu co pełną wysokość bloku (1:1)
 
-function startAutoMove(direction) {
-    if (!isGameOver && gameState === 'PLAYING') playerMove(direction);
-    clearTimeout(moveRepeatTimeout);
-    clearInterval(moveRepeatInterval);
-    moveRepeatTimeout = setTimeout(() => {
-        moveRepeatInterval = setInterval(() => {
-            if (!isGameOver && gameState === 'PLAYING') playerMove(direction);
-        }, DAS_REPEAT);
-    }, DAS_DELAY);
-}
+    if (dyForDrop >= thresholdY) {
+        const drops = Math.floor(dyForDrop / thresholdY);
+        for (let i = 0; i < drops; i++) {
+            playerDrop();
+        }
+        lastTouchYForDrop += drops * thresholdY;
+    }
+}, { passive: false });
 
-function stopAutoMove() {
-    clearTimeout(moveRepeatTimeout);
-    clearInterval(moveRepeatInterval);
-    moveRepeatTimeout = null;
-    moveRepeatInterval = null;
-}
+gameContainer.addEventListener('touchend', (e) => {
+    // Brak automatycznego przyspieszenia dla dotyku (poprawka 1:1)
+}, { passive: false });
 
-function setupTouchZoneWithRepeat(id, direction) {
-    const el = document.getElementById(id);
-    el.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        startAutoMove(direction);
-    });
-    window.addEventListener('mouseup', stopAutoMove);
+gameContainer.addEventListener('touchcancel', (e) => {
+    // Brak automatycznego przyspieszenia dla dotyku (poprawka 1:1)
+}, { passive: false });
 
-    el.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        startAutoMove(direction);
-    }, { passive: false });
-    window.addEventListener('touchend', stopAutoMove);
-    window.addEventListener('touchcancel', stopAutoMove);
-}
 
-setupTouchZoneWithRepeat('zone-left', -1);
-setupTouchZoneWithRepeat('zone-right', 1);
 
-setupTouchZone('zone-top-rotate', () => { if (!isGameOver && gameState === 'PLAYING') playerRotate(1); });
-
-setupTouchZone('zone-bottom',
-    () => { if (!isGameOver && gameState === 'PLAYING') fastDrop = true; },
-    () => { fastDrop = false; }
-);
